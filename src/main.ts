@@ -4,7 +4,7 @@ import { catchUp, nameOf, newGame, notify, offlineCapHours, tick, type GameState
 import { fmt, fmtTime } from './format.ts';
 import { clearLocal, deserialize, loadLocal, saveLocal, serialize } from './save.ts';
 import { GameUI } from './ui.ts';
-import { isDesktop, startUpdateChecks } from './updates.ts';
+import { startUpdateChecks } from './updates.ts';
 
 const saved = loadLocal();
 let state: GameState = saved ?? newGame();
@@ -90,13 +90,13 @@ setInterval(() => {
 
 setInterval(() => saveLocal(state), 15_000);
 
-// New versions from GitHub: offer them while you play.
+// Windows app: offer new versions from GitHub while you play.
 startUpdateChecks({
   save: () => saveLocal(state),
   updated: (version) => notify(state, 'good', `Updated to version ${version}`, 'Your save came with you.'),
   offer: async (version, install) => {
     const yes = await ui.choose('Update available', `<p>Version ${version} of Mycelium is out. Your save carries over.</p>
-      ${isDesktop() ? '<p>The game restarts to update.</p>' : ''}`, 'Update now', 'Later');
+      <p>The game restarts to update.</p>`, 'Update now', 'Later');
     if (!yes) return;
     try {
       await install();

@@ -1,6 +1,6 @@
-# Every push to main: test, then publish to GitHub Pages
-#   /                                 the browser version
-#   /desktop/update.json              what the desktop app checks at launch
+# Every push to main: test, then publish the Windows app to GitHub Pages
+#   /                                 a download page
+#   /desktop/update.json              what the app checks for new versions
 #   /desktop/resources.neu            the game files it downloads when there's a newer version
 #   /desktop/Mycelium-windows.zip     first-time download: the exe plus its game files
 name: Deploy
@@ -39,10 +39,10 @@ jobs:
           # Goes up by one every deploy, so every desktop app sees each deploy as newer.
           echo "VERSION=0.1.${{ github.run_number }}" >> "$GITHUB_ENV"
 
-      - name: Build the browser version
-        run: VITE_APP_VERSION="$VERSION" npx vite build --base ./ --outDir site
+      - name: Download page
+        run: mkdir -p site && cp desktop/download.html site/index.html
 
-      - name: Build the desktop update
+      - name: Build the app
         run: |
           export VITE_UPDATE_URL="$SITE/desktop/update.json"
           node -e "const fs=require('fs'),f='desktop/neutralino.config.json',c=JSON.parse(fs.readFileSync(f,'utf8'));c.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(c,null,2))"
