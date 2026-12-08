@@ -90,13 +90,28 @@ export class GameUI {
 
   /** One message at a time: a new one replaces any that's open. */
   showMessage(title: string, bodyHtml: string) {
-    document.querySelectorAll<HTMLDialogElement>('dialog.message').forEach((old) => old.remove());
+    document.querySelectorAll<HTMLDialogElement>('dialog.message').forEach((old) => { old.close(); old.remove(); });
     const d = document.createElement('dialog');
     d.className = 'message';
     d.innerHTML = `<h2>${esc(title)}</h2><div>${bodyHtml}</div><form method="dialog"><button autofocus>OK</button></form>`;
     document.body.append(d);
     d.addEventListener('close', () => d.remove());
     d.showModal?.();
+  }
+
+  /** A message with two buttons. Resolves true for the first. Waits for any open message to be closed first. */
+  async choose(title: string, bodyHtml: string, yes: string, no: string): Promise<boolean> {
+    const open = document.querySelector<HTMLDialogElement>('dialog.message');
+    if (open) await new Promise((r) => open.addEventListener('close', r, { once: true }));
+    return new Promise((resolve) => {
+      const d = document.createElement('dialog');
+      d.className = 'message';
+      d.innerHTML = `<h2>${esc(title)}</h2><div>${bodyHtml}</div>
+        <form method="dialog" class="choices"><button value="yes" autofocus>${esc(yes)}</button><button value="no">${esc(no)}</button></form>`;
+      document.body.append(d);
+      d.addEventListener('close', () => { resolve(d.returnValue === 'yes'); d.remove(); });
+      d.showModal?.();
+    });
   }
 
   // ---------- notices ----------

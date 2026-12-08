@@ -125,6 +125,7 @@ textarea { width: 100%; font: 12px ui-monospace, monospace; background: var(--pa
 
 dialog.message { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; max-width: 420px; }
 dialog.message::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog.message .choices { display: flex; gap: 8px; }
 
 @media (max-width: 900px) {
   #app { grid-template-columns: 1fr; grid-template-areas: 'head' 'nav' 'main'; }

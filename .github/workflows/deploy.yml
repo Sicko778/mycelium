@@ -40,7 +40,7 @@ jobs:
           echo "VERSION=0.1.${{ github.run_number }}" >> "$GITHUB_ENV"
 
       - name: Build the browser version
-        run: npx vite build --base ./ --outDir site
+        run: VITE_APP_VERSION="$VERSION" npx vite build --base ./ --outDir site
 
       - name: Build the desktop update
         run: |
