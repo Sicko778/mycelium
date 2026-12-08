@@ -2,7 +2,8 @@
  * New versions. Every deploy publishes desktop/update.json on GitHub Pages with the latest version number.
  * While the game is open it checks that file at launch and every 15 minutes, and offers any newer version:
  * - desktop app (Neutralino): download the new game files, install them, restart;
- * - browser: reload the page.
+ * - browser: reload the page;
+ * - a source download run with Start Mycelium.bat: the dev server downloads the new code, then the page reloads.
  * The game always runs from what's already loaded, so being offline just means no offer.
  */
 
@@ -80,6 +81,22 @@ function poll(current: string, latest: () => Promise<string>, hooks: UpdateHooks
 export function startUpdateChecks(hooks: UpdateHooks) {
   if (isDesktop()) startDesktop(hooks);
   else if (WEB_VERSION) startWeb(WEB_VERSION, hooks);
+  else if (import.meta.env.DEV) startSource(hooks);
+}
+
+/** A copy downloaded from GitHub and run with Start Mycelium.bat: the dev server does the work (see vite.config.ts). */
+function startSource(hooks: UpdateHooks) {
+  const status = async () => (await (await fetch('/__update', { cache: 'no-store' })).json()) as { enabled: boolean; current: string; latest: string };
+  status().then((s) => {
+    if (!s.enabled) return; // a git checkout: someone's working copy
+    announceIfUpdated(s.current, hooks);
+    poll(s.current, async () => (await status()).latest, hooks, async () => {
+      hooks.save();
+      const res = await fetch('/__update', { method: 'POST' });
+      if (!res.ok) throw new Error(`update failed: ${res.status}`);
+      location.reload();
+    });
+  }, () => { /* offline */ });
 }
 
 function startWeb(current: string, hooks: UpdateHooks) {
