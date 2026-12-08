@@ -13,15 +13,17 @@ const ui = new GameUI(document.getElementById('app')!, () => state, {
   save: () => saveLocal(state),
   exportSave: () => serialize(state),
   importSave: (text) => {
+    let loaded: GameState;
     try {
-      state = deserialize(text);
-      saveLocal(state);
-      away.resetBaseline(Date.now());
-      ui.refresh();
-      return true;
+      loaded = deserialize(text);
     } catch {
-      return false;
+      return false; // the current game is untouched
     }
+    state = loaded;
+    saveLocal(state);
+    away.resetBaseline(Date.now());
+    ui.refresh();
+    return true;
   },
   reset: () => {
     clearLocal();

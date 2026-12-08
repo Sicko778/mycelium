@@ -38,6 +38,8 @@ export class GameUI {
   /** The page you were on before opening Help or Options, so clicking the button again takes you back. */
   private backView = 'hypha';
   private helpTab = HELP[0].id;
+  /** What's in the save box. Kept here because the page rebuilds itself (e.g. when an upgrade is auto-bought). */
+  private saveText = '';
   private root: HTMLElement;
   private toasts: HTMLElement;
   private seenNotice: number;
@@ -53,6 +55,9 @@ export class GameUI {
     this.toasts.className = 'toasts';
     document.body.append(this.toasts);
     root.addEventListener('click', (e) => this.onClick(e));
+    root.addEventListener('input', (e) => {
+      if ((e.target as HTMLElement).id === 'savebox') this.saveText = (e.target as HTMLTextAreaElement).value;
+    });
     this.toasts.addEventListener('click', (e) => (e.target as HTMLElement).closest('.toast')?.remove());
   }
 
@@ -62,7 +67,16 @@ export class GameUI {
     const key = [this.view, this.helpTab, s.revealed.join(','), JSON.stringify(s.upgrades), JSON.stringify(s.mutations), s.autoUpgradeOff.join(','), s.autoBuyOff.join(','), JSON.stringify(s.settings), s.sporulations, UPGRADES.filter((u) => isMaxed(s, u)).length].join('|');
     if (key !== this.shapeKey) {
       this.shapeKey = key;
+      // Keep typing in the save box going through a rebuild.
+      const box = this.root.querySelector<HTMLTextAreaElement>('#savebox');
+      const typing = box && document.activeElement === box ? [box.selectionStart, box.selectionEnd, box.scrollTop] as const : null;
       this.build();
+      const again = this.root.querySelector<HTMLTextAreaElement>('#savebox');
+      if (again && typing) {
+        again.focus();
+        again.setSelectionRange(typing[0], typing[1]);
+        again.scrollTop = typing[2];
+      }
     }
     for (const b of this.binds) {
       if (!b.el) continue;
@@ -483,7 +497,7 @@ export class GameUI {
         <button data-act="export">Export save</button>
         <button data-act="import">Import save</button>
       </div>
-      <textarea id="savebox" rows="5" placeholder="Exported saves appear here. To import, paste a save here and press Import save."></textarea>
+      <textarea id="savebox" rows="5" spellcheck="false" placeholder="Exported saves appear here. To import, paste a save here and press Import save.">${esc(this.saveText)}</textarea>
       <p class="muted">Played for ${this.t(() => fmtTime(this.s().time))}.</p>
       <h3>Settings</h3>
       <table class="stats">
@@ -533,12 +547,19 @@ export class GameUI {
       case 'save': this.hooks.save(); break;
       case 'export': {
         const box = this.root.querySelector<HTMLTextAreaElement>('#savebox');
-        if (box) { box.value = this.hooks.exportSave(); box.select(); }
+        this.saveText = this.hooks.exportSave();
+        if (box) { box.value = this.saveText; box.select(); }
         break;
       }
       case 'import': {
-        const box = this.root.querySelector<HTMLTextAreaElement>('#savebox');
-        if (box?.value.trim() && !this.hooks.importSave(box.value)) this.showMessage('Import failed', 'That isn\'t a save from this game.');
+        const text = this.root.querySelector<HTMLTextAreaElement>('#savebox')?.value ?? this.saveText;
+        if (!text.trim()) this.showMessage('Nothing to import', 'Paste a save into the box first, then press Import save.');
+        else if (this.hooks.importSave(text)) {
+          this.saveText = '';
+          const box = this.root.querySelector<HTMLTextAreaElement>('#savebox');
+          if (box) box.value = '';
+          this.showMessage('Save imported', 'Your game is loaded.');
+        } else this.showMessage('Import failed', 'That isn\'t a save from this game. Make sure you copied all of it.');
         break;
       }
       case 'reset':

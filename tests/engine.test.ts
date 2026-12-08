@@ -150,6 +150,26 @@ describe('saves', () => {
   it('rejects junk', () => {
     expect(() => deserialize('hello')).toThrow();
   });
+
+  it('accepts a save pasted with line breaks, spaces or quotes around it', () => {
+    const s = newGame(0);
+    buyUnit(s, 'hypha', 1);
+    const text = serialize(s);
+    const mangled = `"${text.slice(0, 40)}\n  ${text.slice(40, 90)}\r\n${text.slice(90)} "`;
+    expect(deserialize(mangled).amounts).toEqual(s.amounts);
+    expect(deserialize('```' + text + '```').amounts).toEqual(s.amounts);
+  });
+
+  it('fills in fields that a save from an older version is missing', () => {
+    const s = newGame(0) as unknown as Record<string, any>;
+    delete s.lifetime.bestGenes;
+    delete s.settings;
+    delete s.autoBuyOff;
+    const back = deserialize(btoa(JSON.stringify(s)));
+    expect(back.lifetime.bestGenes).toBe(0);
+    expect(back.settings.purgeWarning).toBe(true);
+    expect(back.autoBuyOff).toEqual([]);
+  });
 });
 
 describe('format', () => {

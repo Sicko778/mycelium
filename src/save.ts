@@ -9,7 +9,8 @@ export function serialize(s: GameState): string {
 
 /** Accepts a save string; fills in anything a newer version added so old saves keep working. */
 export function deserialize(text: string): GameState {
-  const raw = JSON.parse(decodeURIComponent(escape(atob(text.trim()))));
+  // Chat apps and editors add line breaks, spaces or quotes around a pasted save; none of those are part of it.
+  const raw = JSON.parse(decodeURIComponent(escape(atob(text.replace(/[\s"'`]/g, '')))));
   if (!raw || typeof raw !== 'object' || !raw.amounts) throw new Error('Not a save file.');
   delete raw.log; // replaced by notices in 0.2
   // Budding (more per purchase) became Efficiency (lower cost) in 0.3: same levels, same value.
@@ -33,7 +34,13 @@ export function deserialize(text: string): GameState {
     raw.mutations[m.id] = m.maxLevel;
   }
   const fresh = newGame(raw.lastSaved ?? Date.now());
-  const s = { ...fresh, ...raw, settings: { ...fresh.settings, ...raw.settings } } as GameState;
+  // Fill in fields one level down too, so a save from before a new field existed still loads.
+  const s = {
+    ...fresh, ...raw,
+    amounts: { ...fresh.amounts, ...raw.amounts },
+    lifetime: { ...fresh.lifetime, ...raw.lifetime },
+    settings: { ...fresh.settings, ...raw.settings },
+  } as GameState;
   revealNew(s);
   return s;
 }
