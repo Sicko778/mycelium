@@ -1,0 +1,132 @@
+:root {
+  --bg: #121310;
+  --panel: #1a1c17;
+  --line: #2c2f27;
+  --text: #d9d6c8;
+  --muted: #8a8a7c;
+  --accent: #b6c46a;
+  --bad: #d9715a;
+  --good: #8fc48a;
+  --threat: #c4543a;
+  --resist: #a08c5a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+/* Elements the game hides must stay hidden, whatever display their class sets. */
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+#app {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'head head' 'nav main';
+  min-height: 100vh;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+header { grid-area: head; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+nav { grid-area: nav; padding: 8px 12px; border-right: 1px solid var(--line); }
+main { grid-area: main; padding: 12px 20px; }
+
+h1 { font-size: 20px; margin: 0; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
+h2 { font-size: 18px; margin: 4px 0 8px; }
+h3 { font-size: 12px; margin: 16px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+p { margin: 6px 0; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+.title { display: flex; gap: 12px; align-items: baseline; }
+.spacer { flex: 1; }
+.tagline, .muted { color: var(--muted); }
+.desc { color: var(--muted); font-style: italic; }
+
+.resources { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 10px; }
+.res { display: flex; gap: 8px; align-items: baseline; }
+.res .label { color: var(--muted); }
+.res .val { font-size: 16px; }
+.res .rate { color: var(--muted); font-size: 12px; }
+.res.warn { color: var(--bad); font-weight: bold; }
+
+.threat { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.threat + .threat { margin-top: 0; }
+.threat button:not(.linkish) { padding: 0 8px; }
+/* Line the bars up only when the Resistance row sits under Threat. */
+.threat:has(+ .resist) .name, .threat.resist .name { min-width: 10ch; text-align: left; }
+.threat .bar { width: 220px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.threat .fill { height: 100%; background: var(--threat); transition: width 0.1s linear; }
+.threat.resist .name { color: var(--muted); }
+.threat.resist .fill { background: var(--resist); }
+
+button {
+  user-select: none;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.linkish { border: none; background: none; padding: 0; color: var(--muted); text-decoration: underline dotted; }
+button.danger { border-color: var(--bad); color: var(--bad); }
+button.active { border-color: var(--accent); }
+button.toggle { min-width: 3.5em; }
+button.toggle.on, button.toggle.on:hover { border-color: var(--good); color: var(--good); }
+button.toggle.off, button.toggle.off:hover { border-color: var(--bad); color: var(--bad); }
+
+.navitem { display: flex; width: 100%; gap: 6px; border: none; background: none; text-align: left; padding: 3px 6px; }
+.navitem .count { margin-left: auto; color: var(--muted); }
+.navitem.active { background: var(--panel); outline: 1px solid var(--line); }
+.navitem .dot { color: var(--accent); }
+.owned { color: var(--accent); margin-left: 8px; }
+.cost { margin: 10px 0 6px; }
+.short { color: var(--bad); }
+.buy { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.upgrades li { padding: 8px 0; border-top: 1px solid var(--line); }
+.upgrades .cost { margin: 4px 0 0; display: flex; gap: 10px; align-items: center; }
+
+.stats { border-collapse: collapse; margin: 10px 0; }
+.stats th { text-align: left; font-weight: normal; color: var(--muted); padding: 3px 18px 3px 0; vertical-align: top; white-space: nowrap; }
+.stats td { padding: 3px 0; }
+
+.help { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 24px; max-width: 760px; margin-top: 8px; }
+.help h3 { margin-top: 4px; }
+.help .summary { color: var(--accent); margin: 0 0 10px; }
+.bullets { list-style: disc; padding-left: 20px; }
+.bullets li { margin: 6px 0; }
+
+.toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; width: 340px; z-index: 10; }
+.toast {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--muted);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  animation: toast-in 0.2s ease-out;
+}
+.toast div { color: var(--muted); margin-top: 2px; }
+.toast.bad { border-left-color: var(--bad); }
+.toast.bad strong { color: var(--bad); }
+.toast.good { border-left-color: var(--good); }
+.toast.good strong { color: var(--good); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+.toast.leaving { animation: toast-out 0.6s ease-in forwards; pointer-events: none; }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+
+textarea { width: 100%; font: 12px ui-monospace, monospace; background: var(--panel); color: var(--text); border: 1px solid var(--line); margin-top: 8px; }
+
+dialog.message { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; max-width: 420px; }
+dialog.message::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+@media (max-width: 900px) {
+  #app { grid-template-columns: 1fr; grid-template-areas: 'head' 'nav' 'main'; }
+  nav { border: none; border-top: 1px solid var(--line); }
+}

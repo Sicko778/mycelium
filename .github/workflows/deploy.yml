@@ -1,0 +1,72 @@
+# Every push to main: test, then publish to GitHub Pages
+#   /                                 the browser version
+#   /desktop/update.json              what the desktop app checks at launch
+#   /desktop/resources.neu            the game files it downloads when there's a newer version
+#   /desktop/Mycelium-windows.zip     first-time download: the exe plus its game files
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx vitest run
+
+      - name: Work out the site address and version
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "SITE=https://$OWNER.github.io/${{ github.event.repository.name }}" >> "$GITHUB_ENV"
+          # Goes up by one every deploy, so every desktop app sees each deploy as newer.
+          echo "VERSION=0.1.${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Build the browser version
+        run: npx vite build --base ./ --outDir site
+
+      - name: Build the desktop update
+        run: |
+          export VITE_UPDATE_URL="$SITE/desktop/update.json"
+          node -e "const fs=require('fs'),f='desktop/neutralino.config.json',c=JSON.parse(fs.readFileSync(f,'utf8'));c.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(c,null,2))"
+          npx vite build --base ./ --outDir desktop/resources --emptyOutDir
+          cp desktop/neutralino.js desktop/resources/neutralino.js
+          cd desktop
+          npx neu update
+          npx neu build
+          mkdir -p ../site/desktop
+          cp dist/Mycelium/resources.neu ../site/desktop/resources.neu
+          (cd dist/Mycelium && zip -q ../../../site/desktop/Mycelium-windows.zip Mycelium-win_x64.exe resources.neu)
+          printf '{"applicationId":"games.mycelium.idle","version":"%s","resourcesURL":"%s/desktop/resources.neu","data":{}}' "$VERSION" "$SITE" > ../site/desktop/update.json
+          cat ../site/desktop/update.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,22 @@
+{
+  "name": "mycelium-idle",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "balance": "node scripts/balance.ts",
+    "exe": "tsc --noEmit && vite build --base ./ --outDir desktop/resources --emptyOutDir && node -e \"require('fs').copyFileSync('desktop/neutralino.js','desktop/resources/neutralino.js')\" && cd desktop && neu build && powershell -NoProfile -Command \"Compress-Archive -Force -Path dist/Mycelium/Mycelium-win_x64.exe,dist/Mycelium/resources.neu -DestinationPath dist/Mycelium-windows.zip\""
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "11.8.0",
+    "@types/node": "^24.19.4",
+    "happy-dom": "^20.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.6",
+    "vitest": "^5.1.0"
+  }
+}
